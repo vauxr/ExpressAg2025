@@ -2,6 +2,11 @@ require('dotenv').config();
 const express = require('express');
 const bodyParser=require('body-parser');
 
+const fs = require('fs');
+const path=require('path');
+const { resolve } = require('path/posix');
+const usersFilePath=path.join(__dirname,'users.json');
+
 const app= express();
 
 app.use(bodyParser.json());
@@ -54,6 +59,53 @@ app.post('/api/data',(req,res)=>{
     res.status(201).json({
         message: 'Datos JSON Recibidos',
         data
+    });
+});
+
+app.get('/users',(req,res)=>{
+    fs.readFile(usersFilePath,'utf-8',(err,data)=>{
+        if(err){
+            return res.status(500).json({error: 'Error con la conexión de datos'});
+        }
+        const users=JSON.parse(data);
+        res.json(users);
+    })
+});
+
+app.post('/users',(req,res)=>{
+    const newUser=req.body;
+    fs.readFile(usersFilePath,'utf-8',(err,data)=>{
+        if(err){
+            return res.status(500).json({error: 'Error con conexión de datos'});
+
+        }
+        const users=JSON.parse(data);
+        users.push(newUser);
+        fs.writeFile(usersFilePath,JSON.stringify(users,null,2),(err)=>{
+            if(err){
+                return res.status(500).json({error: 'Error al guardar el Usuario'});
+            }
+            return res.status(201).json(newUser);
+        })
+    })
+});
+
+app.put('/users/:id',(req,res)=>{
+    const userId=parseInt(req.params.id,10);
+    const updatedUser=req.body;
+    fs.readFile(usersFilePath,'utf-8',(err,data)=>{
+        if(err){
+            return res.status(500).json('Error con conexión de datos');
+        }
+        let users=JSON.parse(data);
+        users=users.map(user=>user.id===userId ? {...user,...updatedUser}:user);        
+        fs.writeFile(usersFilePath,JSON.stringify(users,null,2),(err)=>{
+            if(err){
+                return res.status(500).json({ error: 'Error al actualizar el Usuario.'});                
+            }
+            res.json(updatedUser);
+        });
+
     });
 });
 
